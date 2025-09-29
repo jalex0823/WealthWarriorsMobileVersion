@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module Load Test</title>
+</head>
+<body>
+  <h1>WealthWarriors Module Load Test</h1>
+  <p>Check the console for results...</p>
+  
+  <script type="module">
+    // Simple test to check if modules load correctly
+    console.log('🧪 Starting module load test...');
+
+    try {
+      // Test basic imports
+      import('./src/js/gameConfig.js').then(module => {
+        console.log('✅ gameConfig.js loaded:', Object.keys(module));
+      }).catch(err => {
+        console.error('❌ gameConfig.js failed:', err);
+      });
+
+      import('./src/js/assetLoader.js').then(module => {
+        console.log('✅ assetLoader.js loaded:', Object.keys(module));
+      }).catch(err => {
+        console.error('❌ assetLoader.js failed:', err);
+      });
+
+      import('./src/js/mobilePlayerController.js').then(module => {
+        console.log('✅ mobilePlayerController.js loaded:', Object.keys(module));
+      }).catch(err => {
+        console.error('❌ mobilePlayerController.js failed:', err);
+      });
+
+      import('./src/js/mobileBillSystem.js').then(module => {
+        console.log('✅ mobileBillSystem.js loaded:', Object.keys(module));
+      }).catch(err => {
+        console.error('❌ mobileBillSystem.js failed:', err);
+      });
+
+      import('./src/js/mobileGameManager.js').then(module => {
+        console.log('✅ mobileGameManager.js loaded:', Object.keys(module));
+      }).catch(err => {
+        console.error('❌ mobileGameManager.js failed:', err);
+      });
+
+      import('./src/js/main.js').then(module => {
+        console.log('✅ main.js loaded:', Object.keys(module));
+        
+        // Test creating the main class
+        const WealthWarriorsMobile = module.default;
+        const game = new WealthWarriorsMobile();
+        console.log('✅ WealthWarriorsMobile instance created');
+        
+      }).catch(err => {
+        console.error('❌ main.js failed:', err);
+      });
+
+    } catch (error) {
+      console.error('❌ Module test failed:', error);
+    }
+  </script>
+</body>
+</html>

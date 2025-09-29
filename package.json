@@ -1,0 +1,51 @@
+{
+  "name": "wealthwarriors-mobile",
+  "displayName": "WealthWarriors",
+  "version": "1.0.0",
+  "description": "Battle bills, boost your credit score! A financial space shooter game.",
+  "main": "index.js",
+  "scripts": {
+    "build": "cordova build",
+    "build-android": "cordova build android",
+    "build-ios": "cordova build ios",
+    "prepare": "cordova prepare",
+    "serve": "cordova serve",
+    "run-android": "cordova run android",
+    "run-ios": "cordova run ios",
+    "emulate-android": "cordova emulate android",
+    "emulate-ios": "cordova emulate ios",
+    "clean": "cordova clean"
+  },
+  "keywords": [
+    "game",
+    "finance",
+    "education",
+    "mobile",
+    "cordova",
+    "ios",
+    "android"
+  ],
+  "author": "WealthWarriors Team",
+  "license": "MIT",
+  "devDependencies": {
+    "cordova": "^12.0.0",
+    "cordova-android": "^12.0.0",
+    "cordova-ios": "^7.0.0"
+  },
+  "cordova": {
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "plugins": {
+      "cordova-plugin-whitelist": {},
+      "cordova-plugin-statusbar": {},
+      "cordova-plugin-device": {},
+      "cordova-plugin-splashscreen": {},
+      "cordova-plugin-inappbrowser": {},
+      "cordova-plugin-file": {},
+      "cordova-plugin-vibration": {},
+      "cordova-plugin-screen-orientation": {}
+    }
+  }
+}

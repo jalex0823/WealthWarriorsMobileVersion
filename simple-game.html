@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WealthWarriors">
+  
+  <title>WealthWarriors Mobile - Financial Space Shooter</title>
+  
+  <link rel="icon" href="./assets/images/wealthwarriors_logo.svg">
+  <link rel="apple-touch-icon" href="./assets/images/wealthwarriors_logo.svg">
+  <link rel="manifest" href="./manifest.json">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(45deg, #000014, #001122);
+      color: white;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      height: 100vh;
+      width: 100vw;
+    }
+    
+    #gameCanvas {
+      display: block;
+      margin: 0 auto;
+      background: #000014;
+      touch-action: none;
+      width: 100vw;
+      height: 100vh;
+    }
+    
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(45deg, #000014, #001122);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .logo-container {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    
+    .logo-text {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    
+    .wealth { color: #FFD700; }
+    .warriors { color: #00FF88; }
+    
+    .subtitle {
+      color: #CCCCCC;
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid #333;
+      border-top: 3px solid #00FF88;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 1rem 0;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .start-button {
+      background: linear-gradient(45deg, #00FF88, #00CC66);
+      border: none;
+      color: white;
+      padding: 15px 30px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 20px;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+      transition: all 0.3s ease;
+      display: none;
+    }
+    
+    .start-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+    }
+    
+    .start-button:active {
+      transform: scale(0.95);
+    }
+    
+    .game-ui {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 100;
+      pointer-events: none;
+    }
+    
+    .score-display {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px;
+      border-radius: 5px;
+      color: #00FF88;
+      font-weight: bold;
+    }
+    
+    .instructions {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 14px;
+      z-index: 99;
+    }
+    
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen">
+    <div class="logo-container">
+      <div class="logo-text">
+        <span class="wealth">WEALTH</span><span class="warriors">WARRIORS</span>
+      </div>
+      <div class="subtitle">MOBILE EDITION</div>
+    </div>
+    <div class="loading-spinner" id="loadingSpinner"></div>
+    <p id="loadingText">Battle bills, boost your credit score!</p>
+    <button id="startButton" class="start-button">Start Game</button>
+  </div>
+  
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+  
+  <!-- Game UI -->
+  <div id="gameUI" class="game-ui hidden">
+    <div class="score-display">
+      Credit Score: <span id="creditScore">550</span>
+    </div>
+    <div class="score-display">
+      Budget: $<span id="budget">2500</span>
+    </div>
+  </div>
+  
+  <!-- Instructions -->
+  <div id="instructions" class="instructions hidden">
+    <p><strong>Touch & drag</strong> to aim • <strong>Tap</strong> to shoot • <strong>Destroy bills</strong> to earn money!</p>
+  </div>
+
+  <script>
+    // Simplified game without module imports
+    class SimpleWealthWarriors {
+      constructor() {
+        this.canvas = null;
+        this.ctx = null;
+        this.gameRunning = false;
+        this.player = { x: 0, y: 0, angle: 0 };
+        this.enemies = [];
+        this.lasers = [];
+        this.score = 550;
+        this.budget = 2500;
+        
+        console.log('🎮 SimpleWealthWarriors created');
+      }
+      
+      init() {
+        try {
+          console.log('🎮 Initializing game...');
+          
+          this.canvas = document.getElementById('gameCanvas');
+          this.ctx = this.canvas.getContext('2d');
+          
+          this.resizeCanvas();
+          this.setupEventListeners();
+          
+          // Position player in center
+          this.player.x = this.canvas.width / 2;
+          this.player.y = this.canvas.height / 2;
+          
+          console.log('✅ Game initialized successfully');
+          return true;
+        } catch (error) {
+          console.error('❌ Game initialization failed:', error);
+          return false;
+        }
+      }
+      
+      resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = this.canvas.getBoundingClientRect();
+        
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        
+        this.canvas.style.width = window.innerWidth + 'px';
+        this.canvas.style.height = window.innerHeight + 'px';
+        
+        this.ctx.scale(dpr, dpr);
+      }
+      
+      setupEventListeners() {
+        // Touch events for mobile
+        this.canvas.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          this.handleTouch(e);
+        });
+        
+        this.canvas.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          this.handleTouch(e);
+        });
+        
+        // Mouse events for desktop testing
+        this.canvas.addEventListener('click', (e) => {
+          this.shoot();
+        });
+        
+        window.addEventListener('resize', () => {
+          this.resizeCanvas();
+        });
+      }
+      
+      handleTouch(e) {
+        const touch = e.touches[0];
+        const rect = this.canvas.getBoundingClientRect();
+        const x = touch.clientX - rect.left;
+        const y = touch.clientY - rect.top;
+        
+        // Calculate angle to touch point
+        const dx = x - this.player.x;
+        const dy = y - this.player.y;
+        this.player.angle = Math.atan2(dy, dx);
+        
+        this.shoot();
+      }
+      
+      shoot() {
+        this.lasers.push({
+          x: this.player.x,
+          y: this.player.y,
+          angle: this.player.angle,
+          speed: 10
+        });
+      }
+      
+      spawnEnemy() {
+        const side = Math.floor(Math.random() * 4);
+        let x, y;
+        
+        switch(side) {
+          case 0: x = Math.random() * this.canvas.width; y = -50; break;
+          case 1: x = this.canvas.width + 50; y = Math.random() * this.canvas.height; break;
+          case 2: x = Math.random() * this.canvas.width; y = this.canvas.height + 50; break;
+          case 3: x = -50; y = Math.random() * this.canvas.height; break;
+        }
+        
+        this.enemies.push({
+          x: x,
+          y: y,
+          targetX: this.player.x,
+          targetY: this.player.y,
+          speed: 2,
+          size: 30,
+          value: 100
+        });
+      }
+      
+      update() {
+        // Update lasers
+        this.lasers = this.lasers.filter(laser => {
+          laser.x += Math.cos(laser.angle) * laser.speed;
+          laser.y += Math.sin(laser.angle) * laser.speed;
+          
+          return laser.x > 0 && laser.x < this.canvas.width && 
+                 laser.y > 0 && laser.y < this.canvas.height;
+        });
+        
+        // Update enemies
+        this.enemies.forEach(enemy => {
+          const dx = enemy.targetX - enemy.x;
+          const dy = enemy.targetY - enemy.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (distance > 0) {
+            enemy.x += (dx / distance) * enemy.speed;
+            enemy.y += (dy / distance) * enemy.speed;
+          }
+        });
+        
+        // Check collisions
+        this.checkCollisions();
+        
+        // Spawn enemies occasionally
+        if (Math.random() < 0.01) {
+          this.spawnEnemy();
+        }
+      }
+      
+      checkCollisions() {
+        for (let i = this.lasers.length - 1; i >= 0; i--) {
+          for (let j = this.enemies.length - 1; j >= 0; j--) {
+            const laser = this.lasers[i];
+            const enemy = this.enemies[j];
+            
+            const dx = laser.x - enemy.x;
+            const dy = laser.y - enemy.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < enemy.size) {
+              this.budget += enemy.value;
+              this.score += 10;
+              this.lasers.splice(i, 1);
+              this.enemies.splice(j, 1);
+              this.updateUI();
+              break;
+            }
+          }
+        }
+      }
+      
+      updateUI() {
+        document.getElementById('creditScore').textContent = this.score;
+        document.getElementById('budget').textContent = this.budget;
+      }
+      
+      render() {
+        // Clear canvas
+        this.ctx.fillStyle = '#000014';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        // Draw starfield
+        this.ctx.fillStyle = 'white';
+        for (let i = 0; i < 100; i++) {
+          const x = (i * 37) % this.canvas.width;
+          const y = (i * 17) % this.canvas.height;
+          this.ctx.fillRect(x, y, 1, 1);
+        }
+        
+        // Draw player
+        this.ctx.save();
+        this.ctx.translate(this.player.x, this.player.y);
+        this.ctx.rotate(this.player.angle);
+        this.ctx.fillStyle = '#00FF88';
+        this.ctx.fillRect(-15, -10, 30, 20);
+        this.ctx.fillRect(15, -5, 10, 10);
+        this.ctx.restore();
+        
+        // Draw lasers
+        this.ctx.fillStyle = '#FFFF00';
+        this.lasers.forEach(laser => {
+          this.ctx.fillRect(laser.x - 2, laser.y - 2, 4, 4);
+        });
+        
+        // Draw enemies (bills)
+        this.enemies.forEach(enemy => {
+          this.ctx.fillStyle = '#FF6B6B';
+          this.ctx.fillRect(enemy.x - enemy.size/2, enemy.y - enemy.size/2, enemy.size, enemy.size);
+          this.ctx.fillStyle = 'white';
+          this.ctx.font = '12px Arial';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText('$', enemy.x, enemy.y + 4);
+        });
+      }
+      
+      gameLoop() {
+        if (!this.gameRunning) return;
+        
+        this.update();
+        this.render();
+        requestAnimationFrame(() => this.gameLoop());
+      }
+      
+      start() {
+        this.gameRunning = true;
+        this.gameLoop();
+        
+        // Hide loading screen and show game UI
+        document.getElementById('loadingScreen').classList.add('hidden');
+        document.getElementById('gameUI').classList.remove('hidden');
+        document.getElementById('instructions').classList.remove('hidden');
+        
+        // Hide instructions after 5 seconds
+        setTimeout(() => {
+          document.getElementById('instructions').classList.add('hidden');
+        }, 5000);
+        
+        console.log('🎮 Game started!');
+      }
+    }
+    
+    // Initialize game
+    let game = null;
+    
+    async function initGame() {
+      try {
+        console.log('🎮 Creating game instance...');
+        game = new SimpleWealthWarriors();
+        
+        const success = game.init();
+        if (success) {
+          console.log('✅ Game ready to start');
+          document.getElementById('loadingSpinner').style.display = 'none';
+          document.getElementById('startButton').style.display = 'block';
+          document.getElementById('loadingText').textContent = 'Ready to play!';
+        } else {
+          throw new Error('Game initialization failed');
+        }
+      } catch (error) {
+        console.error('❌ Failed to initialize game:', error);
+        document.getElementById('loadingText').textContent = 'Failed to load game. Please refresh.';
+        document.getElementById('loadingSpinner').style.display = 'none';
+      }
+    }
+    
+    // Start initialization when page loads
+    window.addEventListener('load', () => {
+      setTimeout(initGame, 500);
+    });
+    
+    // Start game when button is clicked
+    document.getElementById('startButton').addEventListener('click', () => {
+      if (game) {
+        game.start();
+      }
+    });
+  </script>
+</body>
+</html>

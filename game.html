@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="WealthWarriors Mobile">
+  
+  <title>WealthWarriors Mobile - Financial Space Shooter</title>
+  
+  <link rel="icon" href="./assets/images/wealthwarriors_logo.svg">
+  <link rel="apple-touch-icon" href="./assets/images/wealthwarriors_logo.svg">
+  <link rel="manifest" href="./manifest.json">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #000014;
+      color: white;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    #gameCanvas {
+      display: block;
+      margin: 0 auto;
+      background: #000014;
+      touch-action: none;
+    }
+    
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(45deg, #000014, #001122);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .logo-image {
+      width: min(250px, 60vw);
+      height: auto;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 0 20px rgba(0, 255, 136, 0.4));
+      animation: logoGlow 3s ease-in-out infinite alternate;
+    }
+    
+    @keyframes logoGlow {
+      from { 
+        filter: drop-shadow(0 0 20px rgba(0, 255, 136, 0.4)) drop-shadow(0 0 30px rgba(255, 215, 0, 0.2)); 
+      }
+      to { 
+        filter: drop-shadow(0 0 30px rgba(0, 255, 136, 0.6)) drop-shadow(0 0 40px rgba(255, 215, 0, 0.4)); 
+      }
+    }
+    
+    .loading-screen h1 {
+      color: #00FF88;
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 10px #00FF88;
+    }
+    
+    .loading-screen p {
+      color: #FFFFFF;
+      font-size: 1.2rem;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid #333;
+      border-top: 3px solid #00FF88;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .start-button {
+      background: linear-gradient(45deg, #00FF88, #00CC66);
+      border: none;
+      color: white;
+      padding: 15px 30px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 20px;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+      transition: all 0.3s ease;
+    }
+    
+    .start-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+    }
+    
+    .start-button:active {
+      transform: scale(0.95);
+    }
+    
+    .instructions {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 14px;
+      z-index: 999;
+    }
+    
+    .instructions.hidden {
+      display: none;
+    }
+    
+    .debug-panel {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      z-index: 998;
+      display: none;
+    }
+    
+    .debug-panel.visible {
+      display: block;
+    }
+    
+    .control-hints {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+      max-width: 90%;
+      z-index: 997;
+    }
+    
+    .control-hints h3 {
+      color: #00FF88;
+      margin-bottom: 15px;
+    }
+    
+    .control-hints p {
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    
+    .control-hints button {
+      background: #00FF88;
+      border: none;
+      color: black;
+      padding: 10px 20px;
+      border-radius: 5px;
+      margin-top: 15px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen">
+    <img src="./assets/images/wealthwarriors_logo.svg" alt="WealthWarriors Logo" class="logo-image" onerror="this.style.display='none'">
+    <h1>WealthWarriors</h1>
+    <p>Mobile Financial Space Shooter</p>
+    <div class="loading-spinner"></div>
+    <p style="margin-top: 20px;">Battle bills, boost your credit score!</p>
+    <button id="startButton" class="start-button" style="display: none;">Start Game</button>
+  </div>
+  
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+  
+  <!-- Instructions -->
+  <div id="instructions" class="instructions">
+    <p><strong>Touch & drag</strong> to aim • <strong>Tap</strong> to shoot • <strong>Destroy bills</strong> to earn money!</p>
+  </div>
+  
+  <!-- Control Hints (shown on first play) -->
+  <div id="controlHints" class="control-hints" style="display: none;">
+    <h3>🎮 How to Play</h3>
+    <p>🎯 <strong>Touch and drag</strong> to rotate your ship</p>
+    <p>🔫 <strong>Tap anywhere</strong> to fire lasers</p>
+    <p>💸 <strong>Destroy bills</strong> to add money to your budget</p>
+    <p>💳 <strong>Avoid bills</strong> or lose credit score points</p>
+    <p>🏆 <strong>Survive rounds</strong> to become financially victorious!</p>
+    <button onclick="closeControlHints()">Got It!</button>
+  </div>
+  
+  <!-- Debug Panel -->
+  <div id="debugPanel" class="debug-panel">
+    <div>FPS: <span id="fpsCounter">0</span></div>
+    <div>Round: <span id="debugRound">1</span></div>
+    <div>Enemies: <span id="debugEnemies">0</span></div>
+    <div>Credit: <span id="debugCredit">550</span></div>
+  </div>
+
+  <script type="module">
+    // Import our mobile game with error handling
+    let gameInstance = null;
+    let hasStarted = false;
+    
+    async function initializeGame() {
+      try {
+        console.log('📦 Starting game initialization...');
+        
+        // Import the game module
+        const { default: WealthWarriorsMobile } = await import('./src/js/main.js');
+        console.log('✅ Game module imported successfully');
+        
+        // Create game instance
+        gameInstance = new WealthWarriorsMobile();
+        console.log('✅ Game instance created');
+        
+        // Initialize the game
+        await gameInstance.init();
+        console.log('✅ Game initialized successfully');
+        
+        // Make available globally
+        window.WealthWarriorsMobile = gameInstance;
+        
+        console.log('✅ Game modules loaded successfully');
+        
+        // Show start button after successful load
+        document.getElementById('startButton').style.display = 'block';
+        document.querySelector('.loading-spinner').style.display = 'none';
+        
+      } catch (error) {
+        console.error('❌ Failed to load game:', error);
+        console.error('❌ Error stack:', error.stack);
+        
+        // Show error message
+        document.querySelector('.loading-screen h1').textContent = 'Loading Error';
+        document.querySelector('.loading-screen p').textContent = 'Failed to load game. Please refresh the page.';
+        document.querySelector('.loading-spinner').style.display = 'none';
+        
+        // Show retry button
+        const retryButton = document.createElement('button');
+        retryButton.className = 'start-button';
+        retryButton.textContent = 'Retry';
+        retryButton.onclick = () => location.reload();
+        document.querySelector('.loading-screen').appendChild(retryButton);
+      }
+    }
+    
+    // Loading sequence
+    window.addEventListener('load', () => {
+      // Initialize game after a short delay
+      setTimeout(() => {
+        initializeGame();
+      }, 1000);
+    });
+    
+    // Start game when button is clicked
+    document.getElementById('startButton').addEventListener('click', startGame);
+    
+    function startGame() {
+      if (hasStarted) return;
+      hasStarted = true;
+      
+      // Hide loading screen
+      document.getElementById('loadingScreen').style.display = 'none';
+      
+      // Show control hints for first-time players
+      if (!localStorage.getItem('wealthWarriorsPlayed')) {
+        document.getElementById('controlHints').style.display = 'block';
+        localStorage.setItem('wealthWarriorsPlayed', 'true');
+      }
+      
+      // Hide instructions after 5 seconds
+      setTimeout(() => {
+        document.getElementById('instructions').classList.add('hidden');
+      }, 5000);
+      
+      // Enable debug mode with triple tap
+      let tapCount = 0;
+      document.addEventListener('click', () => {
+        tapCount++;
+        setTimeout(() => { tapCount = 0; }, 1000);
+        if (tapCount === 3) {
+          toggleDebugMode();
+        }
+      });
+      
+      console.log('🎮 WealthWarriors Mobile started!');
+    }
+    
+    function closeControlHints() {
+      document.getElementById('controlHints').style.display = 'none';
+    }
+    
+    function toggleDebugMode() {
+      const debugPanel = document.getElementById('debugPanel');
+      debugPanel.classList.toggle('visible');
+      
+      if (window.WealthWarriorsMobile) {
+        window.WealthWarriorsMobile.toggleDebugMode();
+      }
+    }
+    
+    // Make functions available globally
+    window.closeControlHints = closeControlHints;
+    window.toggleDebugMode = toggleDebugMode;
+    
+    // Update debug panel if visible
+    function updateDebugPanel() {
+      if (window.WealthWarriorsMobile && document.getElementById('debugPanel').classList.contains('visible')) {
+        const stats = window.WealthWarriorsMobile.getGameStats();
+        if (stats) {
+          document.getElementById('debugRound').textContent = stats.currentRound;
+          document.getElementById('debugCredit').textContent = stats.creditScore;
+          // FPS and enemies would be updated by the game manager
+        }
+      }
+    }
+    
+    // Update debug panel every second
+    setInterval(updateDebugPanel, 1000);
+    
+    // Handle PWA installation
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      deferredPrompt = e;
+      console.log('💾 PWA installation available');
+    });
+    
+    // Service Worker registration for offline play
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('📱 Service Worker registered for offline play'))
+        .catch(err => console.log('❌ Service Worker registration failed:', err));
+    }
+  </script>
+</body>
+</html>
